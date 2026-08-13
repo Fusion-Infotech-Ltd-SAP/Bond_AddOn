@@ -74,6 +74,15 @@
     <Compile Include="Resources\BondConsumption.b1f.cs">
       <DependentUpon>BondConsumption.b1f</DependentUpon>
     </Compile>
+    <Compile Include="Resources\Budget.b1f.cs">
+      <DependentUpon>Budget.b1f</DependentUpon>
+    </Compile>
+    <Compile Include="Resources\Form_UDO_Entitlement.b1f.cs">
+      <DependentUpon>Form_UDO_Entitlement.b1f</DependentUpon>
+    </Compile>
+    <Compile Include="Resources\Form_UDO_Entitlement_Consumption.b1f.cs">
+      <DependentUpon>Form_UDO_Entitlement_Consumption.b1f</DependentUpon>
+    </Compile>
     <Compile Include="Resources\ItemMasterBond.b1f.cs">
       <DependentUpon>ItemMasterBond.b1f</DependentUpon>
     </Compile>
@@ -85,6 +94,15 @@
       <FormCategory>UserForm</FormCategory>
     </None>
     <None Include="Resources\BondConsumption.b1f">
+      <FormCategory>UserForm</FormCategory>
+    </None>
+    <None Include="Resources\Budget.b1f">
+      <FormCategory>UserForm</FormCategory>
+    </None>
+    <None Include="Resources\Form_UDO_Entitlement.b1f">
+      <FormCategory>UserForm</FormCategory>
+    </None>
+    <None Include="Resources\Form_UDO_Entitlement_Consumption.b1f">
       <FormCategory>UserForm</FormCategory>
     </None>
     <None Include="Resources\ItemMasterBond.b1f">
