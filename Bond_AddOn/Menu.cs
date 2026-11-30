@@ -14,15 +14,17 @@ namespace Bond_AddOn
             string _AddonId = "2001";
             if (CompanyConnection(_AddonId))
             {
+                CreateMainMenu("10496", "Budget", "Custom Budget", 0, 1, false);
                 CreateMainMenu("43520", "BOND", "Bond", 22, 2, false);
-
                 CreateMainMenu("BOND", "FIL_BOND_BNDITMST", "Bonded Item Master", 0, 1, false);
-
                 CreateMainMenu("BOND", "FIL_BOND_BNDITMRCT", "Bond Item Receipt", 1, 1, false);
-
                 CreateMainMenu("BOND", "FIL_BOND_BNDITMISU", "Consumption Entry", 2, 1, false);
+                CreateMainMenu("BOND", "FIL_BOND_ENTITLEM", "Entitlement Entry", 3, 1, false);
+                CreateMainMenu("BOND", "FIL_BOND_ENTLCONS", "Entitlement Consumption Entry", 4, 1, false);
+                //CreateMainMenu("BOND", "FIL_FRM_MH_ENTITLEM", "Consumption Entry", 2, 1, false);
 
-                CreateMainMenu("BOND", "FIL_BOND_REPORT"   , "Report", 3, 2, false);
+
+                CreateMainMenu("BOND", "FIL_BOND_REPORT"   , "Report", 5, 2, false);
 
                 CreateMainMenu("FIL_BOND_REPORT", "FIL_BOND_STOCK_REP" , "Bonded Item Stock Report" , 0, 1, false);
             }
@@ -34,7 +36,29 @@ namespace Bond_AddOn
 
             try
             {
-                if (pVal.BeforeAction && pVal.MenuUID == "FIL_BOND_BNDITMST")
+                if (pVal.BeforeAction && pVal.MenuUID == "Budget")
+                {
+                    Budget activeForm = new Budget();
+                    activeForm.Show();
+                    SAPbouiCOM.Form ofrm = (SAPbouiCOM.Form)Application.SBO_Application.Forms.Item("FIL_FRM_DH_BUDGET");
+                    string ocmbvalue;
+                    SAPbouiCOM.ComboBox ocmb;
+                    SAPbouiCOM.DBDataSource oDBH = (SAPbouiCOM.DBDataSource)ofrm.DataSources.DBDataSources.Item("@FIL_DH_BUDGET");
+                    SAPbouiCOM.DBDataSource oDBR = (SAPbouiCOM.DBDataSource)ofrm.DataSources.DBDataSources.Item("@FIL_DR_BUDGET");
+                    if (ofrm.Mode == SAPbouiCOM.BoFormMode.fm_ADD_MODE)
+                    {
+                        ocmb = (SAPbouiCOM.ComboBox)ofrm.Items.Item("CBSERIES").Specific;
+                        Global.GFunc.LoadComboBoxSeries(ocmb, "FIL_D_BUDGET");
+                        ocmbvalue = ocmb.Selected.Value;
+                        long docno = ofrm.BusinessObject.GetNextSerialNumber(ocmbvalue, "FIL_D_BUDGET");
+                        oDBH.SetValue("DocNum", 0, docno.ToString());
+                    }
+                    //ofrm.Items.Item("ETDOCENTRY").Enabled = false;
+                    SAPbouiCOM.Matrix MTX_01 = (SAPbouiCOM.Matrix)ofrm.Items.Item("MTX_01").Specific;
+                    Global.GFunc.SetNewLine(MTX_01, oDBR, 1, "");
+                }
+
+                else if (pVal.BeforeAction && pVal.MenuUID == "FIL_BOND_BNDITMST")
                 {
                     string formUID = "FIL_FRM_BNDITMST"; // Unique ID for the form
                                                          // Check if the form is already open
@@ -185,6 +209,60 @@ namespace Bond_AddOn
                     }
 
                 }
+                //Start 
+                else if (pVal.BeforeAction && pVal.MenuUID == "FIL_BOND_ENTITLEM")
+                {
+                    string formUID = "FIL_FRM_MH_ENTITLEM"; // Unique ID for the form
+                                                         // Check if the form is already open
+                    if (IsFormOpen(formUID))
+                    {
+                        Global.G_UI_Application.Forms.Item(formUID).Select();
+                        Global.G_UI_Application.StatusBar.SetText("Form already opened once.",
+                            SAPbouiCOM.BoMessageTime.bmt_Short, SAPbouiCOM.BoStatusBarMessageType.smt_Warning);
+                        return;
+                    }
+
+                    Form_UDO_Entitlement activeForm = new Form_UDO_Entitlement();
+                    activeForm.Show();
+                    SAPbouiCOM.Form oForm = (SAPbouiCOM.Form)Application.SBO_Application.Forms.Item(formUID);
+
+                    try
+                    {
+                        oForm.EnableMenu("5890", true);
+                        LoadEntitlementFormData(oForm);
+                    }
+                    catch (Exception e)
+                    {
+                        Global.GFunc.ShowError("Error Found : " + e.Message);
+                    }
+                }
+
+                else if (pVal.BeforeAction && pVal.MenuUID == "FIL_BOND_ENTLCONS")
+                {
+                    string formUID = "FIL_FRM_MH_ENTLCONS"; // Unique ID for the form
+                                                            // Check if the form is already open
+                    if (IsFormOpen(formUID))
+                    {
+                        Global.G_UI_Application.Forms.Item(formUID).Select();
+                        Global.G_UI_Application.StatusBar.SetText("Form already opened once.",
+                            SAPbouiCOM.BoMessageTime.bmt_Short, SAPbouiCOM.BoStatusBarMessageType.smt_Warning);
+                        return;
+                    }
+
+                    Form_UDO_Entitlement_Consumption activeForm = new Form_UDO_Entitlement_Consumption();
+                    activeForm.Show();
+                    SAPbouiCOM.Form oForm = (SAPbouiCOM.Form)Application.SBO_Application.Forms.Item(formUID);
+
+                    try
+                    {
+                        oForm.EnableMenu("5890", true);
+                        LoadEntitlementConsumptionFormData(oForm);
+                    }
+                    catch (Exception e)
+                    {
+                        Global.GFunc.ShowError("Error Found : " + e.Message);
+                    }
+                }
 
                 //------------------------------------------------------------------------------------------------------------------------------------------
                 //Add Form Mode Menu
@@ -232,6 +310,55 @@ namespace Bond_AddOn
                                 {
                                     oForm.Freeze(false);
                                 }
+
+                                break;
+                            }
+                        case "FIL_FRM_MH_ENTITLEM":
+                            {
+
+                                try
+                                {
+                                    oForm.EnableMenu("5890", true);
+                                    LoadEntitlementFormData(oForm);
+                                }
+                                catch (Exception e)
+                                {
+                                    oForm.Freeze(false); 
+                                }
+                                break;
+                            }
+                        case "FIL_FRM_MH_ENTLCONS":
+                            {
+
+                                try
+                                {
+                                    oForm.EnableMenu("5890", true);
+                                    LoadEntitlementConsumptionFormData(oForm);
+                                }
+                                catch (Exception e)
+                                {
+                                    oForm.Freeze(false);
+                                }
+                                break;
+                            }
+
+                        case "FIL_FRM_DH_BUDGET":
+                            {
+                                string ocmbvalue;
+                                SAPbouiCOM.ComboBox ocmb;
+                                SAPbouiCOM.DBDataSource oDBH = (SAPbouiCOM.DBDataSource)oForm.DataSources.DBDataSources.Item("@FIL_DH_BUDGET");
+                                SAPbouiCOM.DBDataSource oDBR = (SAPbouiCOM.DBDataSource)oForm.DataSources.DBDataSources.Item("@FIL_DR_BUDGET");
+                                if (oForm.Mode == SAPbouiCOM.BoFormMode.fm_ADD_MODE)
+                                {
+                                    ocmb = (SAPbouiCOM.ComboBox)oForm.Items.Item("CBSERIES").Specific;
+                                    Global.GFunc.LoadComboBoxSeries(ocmb, "FIL_D_BUDGET");
+                                    ocmbvalue = ocmb.Selected.Value;
+                                    long docno = oForm.BusinessObject.GetNextSerialNumber(ocmbvalue, "FIL_D_BUDGET");
+                                    oDBH.SetValue("DocNum", 0, docno.ToString());
+                                }
+                                //ofrm.Items.Item("ETDOCENTRY").Enabled = false;
+                                SAPbouiCOM.Matrix MTX_01 = (SAPbouiCOM.Matrix)oForm.Items.Item("MTX_01").Specific;
+                                Global.GFunc.SetNewLine(MTX_01, oDBR, 1, "");
 
                                 break;
                             }
@@ -527,7 +654,7 @@ namespace Bond_AddOn
                 }
                 else
                 {
-                    Application.SBO_Application.StatusBar.SetText("Apparel Add-On Connected Successfully", SAPbouiCOM.BoMessageTime.bmt_Short, SAPbouiCOM.BoStatusBarMessageType.smt_Success);
+                    Application.SBO_Application.StatusBar.SetText("Maheen Customization Connected Successfully", SAPbouiCOM.BoMessageTime.bmt_Short, SAPbouiCOM.BoStatusBarMessageType.smt_Success);
                     return true;
                 }
             }
@@ -650,6 +777,8 @@ namespace Bond_AddOn
             }
         }
 
+
+
         private void InitializeBondItemRECPT(SAPbouiCOM.Form oForm)
         {
             try
@@ -704,6 +833,200 @@ namespace Bond_AddOn
             }
             finally
             {
+                oForm.Freeze(false);
+            }
+        }
+
+        public void LoadEntitlementFormData(SAPbouiCOM.Form oForm)
+        {
+            SAPbobsCOM.Recordset oRecordset = null;
+
+            try
+            {
+                oForm.Freeze(true);
+                SAPbouiCOM.Item docNumItem = oForm.Items.Item("ETDOCNUM");
+
+                docNumItem.SetAutoManagedAttribute( SAPbouiCOM.BoAutoManagedAttr.ama_Editable,(int)SAPbouiCOM.BoAutoFormMode.afm_Add,SAPbouiCOM.BoModeVisualBehavior.mvb_False);
+                docNumItem.SetAutoManagedAttribute( SAPbouiCOM.BoAutoManagedAttr.ama_Editable,(int)SAPbouiCOM.BoAutoFormMode.afm_Find,SAPbouiCOM.BoModeVisualBehavior.mvb_True);
+                docNumItem.SetAutoManagedAttribute(SAPbouiCOM.BoAutoManagedAttr.ama_Editable,(int)SAPbouiCOM.BoAutoFormMode.afm_Ok,SAPbouiCOM.BoModeVisualBehavior.mvb_False);
+
+                if (oForm.Mode == SAPbouiCOM.BoFormMode.fm_ADD_MODE)
+                {
+                    SAPbobsCOM.Recordset rSet = (SAPbobsCOM.Recordset)Global.oComp.GetBusinessObject(SAPbobsCOM.BoObjectTypes.BoRecordset);
+
+                    string query;
+                    query = @"SELECT IFNULL(MAX(CAST(""Code"" AS INTEGER)), 100000) + 1 AS ""NextDocNum"" FROM ""@FIL_MH_ENTITLEM""";
+                    rSet.DoQuery(query);
+                    string nextDocNum = rSet.Fields.Item("NextDocNum").Value.ToString();
+                    SAPbouiCOM.EditText docNumEditText = (SAPbouiCOM.EditText)docNumItem.Specific;
+                    docNumEditText.Value = nextDocNum;
+
+                    //Branch Load
+
+                    SAPbouiCOM.ComboBox branchCombo = (SAPbouiCOM.ComboBox)oForm.Items.Item("CBBPLID").Specific;
+
+                    while (branchCombo.ValidValues.Count > 0)
+                    {
+                        branchCombo.ValidValues.Remove(0, SAPbouiCOM.BoSearchKey.psk_Index);
+                    }
+
+                    SAPbobsCOM.Recordset rSetBranch = (SAPbobsCOM.Recordset)Global.oComp.GetBusinessObject(SAPbobsCOM.BoObjectTypes.BoRecordset);
+
+                    string branchQuery = @"
+                                        SELECT 
+                                            ""BPLId"",
+                                            ""BPLName""
+                                        FROM ""OBPL""
+                                        WHERE ""Disabled"" = 'N'
+                                        ORDER BY ""BPLName""";
+
+                    rSetBranch.DoQuery(branchQuery);
+
+                    while (!rSetBranch.EoF)
+                    {
+                        string branchId =rSetBranch.Fields.Item("BPLId").Value.ToString();
+                        string branchName = rSetBranch.Fields.Item("BPLName").Value.ToString();
+                        branchCombo.ValidValues.Add(branchId, branchName);
+                        rSetBranch.MoveNext();
+                    }
+                }
+
+                SAPbouiCOM.Matrix oMatrix = (SAPbouiCOM.Matrix)oForm.Items.Item("MTX01").Specific;
+                SAPbouiCOM.DBDataSource DBDataSourceLine = oForm.DataSources.DBDataSources.Item("@FIL_MR_ENTITLEM");
+                int lastRow = oMatrix.RowCount;
+
+                if (lastRow == 0)
+                {
+                    Global.GFunc.SetNewLine(oMatrix, DBDataSourceLine, lastRow + 1, "");
+                }
+                else
+                {
+                    string lastValue = DBDataSourceLine.GetValue("U_ITEMCODE", lastRow - 1).Trim();
+
+                    if (!string.IsNullOrEmpty(lastValue))
+                    {
+                        Global.GFunc.SetNewLine(oMatrix, DBDataSourceLine, lastRow + 1, "");
+                    }
+                }
+            }
+            finally
+            {
+                if (oRecordset != null)
+                {
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(oRecordset);
+                    oRecordset = null;
+                }
+
+                oForm.Freeze(false);
+            }
+        }
+
+        public void LoadEntitlementConsumptionFormData(SAPbouiCOM.Form oForm)
+        {
+            SAPbobsCOM.Recordset oRecordset = null;
+
+            try
+            {
+                oForm.Freeze(true);
+                Global.GFunc.LoadSeriesAndSetDocNum(oForm, "CBSERIES", "FIL_D_ENTLCONS", "@FIL_DH_ENTLCONS");
+                //Date Auto Load
+                ((SAPbouiCOM.EditText)oForm.Items.Item("ETDOCDATE").Specific).Value = DateTime.Now.ToString("yyyyMMdd");
+                //Item Disable/Enable
+                oForm.Items.Item("ETDOCNUM").SetAutoManagedAttribute(SAPbouiCOM.BoAutoManagedAttr.ama_Editable, (int)SAPbouiCOM.BoAutoFormMode.afm_Add, SAPbouiCOM.BoModeVisualBehavior.mvb_False);
+                oForm.Items.Item("ETDOCNUM").SetAutoManagedAttribute(SAPbouiCOM.BoAutoManagedAttr.ama_Editable, (int)SAPbouiCOM.BoAutoFormMode.afm_Find, SAPbouiCOM.BoModeVisualBehavior.mvb_True);
+                oForm.Items.Item("ETDOCNUM").SetAutoManagedAttribute(SAPbouiCOM.BoAutoManagedAttr.ama_Editable, (int)SAPbouiCOM.BoAutoFormMode.afm_Ok, SAPbouiCOM.BoModeVisualBehavior.mvb_False);
+
+                oForm.Items.Item("CBSERIES").SetAutoManagedAttribute(SAPbouiCOM.BoAutoManagedAttr.ama_Editable, (int)SAPbouiCOM.BoAutoFormMode.afm_Add, SAPbouiCOM.BoModeVisualBehavior.mvb_False);
+                oForm.Items.Item("CBSERIES").SetAutoManagedAttribute(SAPbouiCOM.BoAutoManagedAttr.ama_Editable, (int)SAPbouiCOM.BoAutoFormMode.afm_Find, SAPbouiCOM.BoModeVisualBehavior.mvb_True);
+                oForm.Items.Item("CBSERIES").SetAutoManagedAttribute(SAPbouiCOM.BoAutoManagedAttr.ama_Editable, (int)SAPbouiCOM.BoAutoFormMode.afm_Ok, SAPbouiCOM.BoModeVisualBehavior.mvb_False);
+
+
+                if (oForm.Mode == SAPbouiCOM.BoFormMode.fm_ADD_MODE)
+                {
+                    SAPbobsCOM.Recordset rSet = (SAPbobsCOM.Recordset)Global.oComp.GetBusinessObject(SAPbobsCOM.BoObjectTypes.BoRecordset);
+                    //Branch Load
+                    SAPbouiCOM.ComboBox branchCombo = (SAPbouiCOM.ComboBox)oForm.Items.Item("CBBPLID").Specific;
+
+                    while (branchCombo.ValidValues.Count > 0)
+                    {
+                        branchCombo.ValidValues.Remove(0, SAPbouiCOM.BoSearchKey.psk_Index);
+                    }
+
+                    SAPbobsCOM.Recordset rSetBranch = (SAPbobsCOM.Recordset)Global.oComp.GetBusinessObject(SAPbobsCOM.BoObjectTypes.BoRecordset);
+
+                    string branchQuery = @"
+                                        SELECT 
+                                            ""BPLId"",
+                                            ""BPLName""
+                                        FROM ""OBPL""
+                                        WHERE ""Disabled"" = 'N'
+                                        ORDER BY ""BPLName""";
+
+                    rSetBranch.DoQuery(branchQuery);
+
+                    while (!rSetBranch.EoF)
+                    {
+                        string branchId = rSetBranch.Fields.Item("BPLId").Value.ToString();
+                        string branchName = rSetBranch.Fields.Item("BPLName").Value.ToString();
+                        branchCombo.ValidValues.Add(branchId, branchName);
+                        rSetBranch.MoveNext();
+                    }
+                }
+
+                //Period Date Load 
+                SAPbouiCOM.ComboBox cmb = (SAPbouiCOM.ComboBox)oForm.Items.Item("CBENTLPRD").Specific;
+
+                while (cmb.ValidValues.Count > 0)
+                    cmb.ValidValues.Remove(0, SAPbouiCOM.BoSearchKey.psk_Index);
+
+                SAPbobsCOM.Recordset rs = (SAPbobsCOM.Recordset)Global.oComp.GetBusinessObject(SAPbobsCOM.BoObjectTypes.BoRecordset);
+
+                string query = @"
+                            SELECT 
+                                ""Code"",
+                                TO_VARCHAR(""U_FROMDATE"", 'DD Mon YYYY') || ' to ' ||
+                                TO_VARCHAR(""U_TODATE"", 'DD Mon YY') AS ""Period""
+                            FROM ""@FIL_MH_ENTITLEM""
+                            ORDER BY ""Code""";
+
+                rs.DoQuery(query);
+
+                while (!rs.EoF)
+                {
+                    cmb.ValidValues.Add(
+                        rs.Fields.Item("Code").Value.ToString(),
+                        rs.Fields.Item("Period").Value.ToString()
+                    );
+
+                    rs.MoveNext();
+                }
+
+                SAPbouiCOM.Matrix oMatrix = (SAPbouiCOM.Matrix)oForm.Items.Item("MTX01").Specific;
+                SAPbouiCOM.DBDataSource DBDataSourceLine = oForm.DataSources.DBDataSources.Item("@FIL_DR_ENTLCONS");
+                int lastRow = oMatrix.RowCount;
+
+                if (lastRow == 0)
+                {
+                    Global.GFunc.SetNewLine(oMatrix, DBDataSourceLine, lastRow + 1, "");
+                }
+                else
+                {
+                    string lastValue = DBDataSourceLine.GetValue("U_ITEMCODE", lastRow - 1).Trim();
+
+                    if (!string.IsNullOrEmpty(lastValue))
+                    {
+                        Global.GFunc.SetNewLine(oMatrix, DBDataSourceLine, lastRow + 1, "");
+                    }
+                }
+            }
+            finally
+            {
+                if (oRecordset != null)
+                {
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(oRecordset);
+                    oRecordset = null;
+                }
+
                 oForm.Freeze(false);
             }
         }
